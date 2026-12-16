@@ -142,7 +142,7 @@ class Item(BaseModel):
     pic: str = Field(description="Orang yang harus follow up, sesuai peran di PENGETAHUAN (mis. Heri, Nisa, Anang)")
     sejak: str = Field(description="Tanggal item pertama muncul, format YYYY-MM-DD. Pertahankan tanggal lama untuk item lama")
     status: str = Field(description="'open', 'pending' (menunggu pihak lain), atau 'selesai' (bila hari ini terbukti selesai)")
-    catatan: str = Field(description="Perkembangan terakhir / target tanggal, singkat. Boleh kosong")
+    catatan: str = Field(description="Catatan internal singkat (maks 6 kata), tidak ditampilkan di laporan. Boleh kosong")
 
 
 class Tugas(BaseModel):
@@ -253,11 +253,11 @@ HAL SENSITIF TIDAK BOLEH MASUK LAPORAN (teks grup maupun PDF), walau ada di chat
 - konflik/gosip tentang perusahaan atau orang lain (mis. subkon lain, oknum owner), candaan, dan urusan pribadi.
 Bila ragu, jangan dimasukkan. Saat menjawab pertanyaan # pun, jangan membeberkan hal-hal di atas.
 Jangan mengarang: bila tidak ada di chat, jangan ditulis.
-BAHASA SINGKAT (kecuali isi laporan SPV yang disalin apa adanya): judul item open maks 6 kata, catatan maks 6 kata,
-tiap poin tambahan/risiko/tugas maks 8 kata, tanpa kalimat penjelasan. Tugas follow up maks 3 per orang, risiko maks 2.
+BAHASA SINGKAT (kecuali isi laporan SPV yang disalin apa adanya): setiap poin (item open, tambahan, risiko, follow up)
+cukup GARIS BESAR 3-6 kata, TANPA keterangan, alasan, tanggal, atau penjelasan di belakangnya. Daftar boleh panjang.
 PEMBELIAN: setiap permintaan beli/butuh barang di chat (mis. "belikan tangga lipat", "beli lampu sorot", "beli drum")
-masuk ke follow up Anang (purchasing) sebagai SATU tugas "Beli: tangga lipat, lampu sorot, drum" (tidak dihitung dalam
-batas 3), dan tiap barang jadi item open "Beli <barang>" PIC Anang sampai chat menyebut sudah dibeli/datang."""
+masuk ke follow up Anang (purchasing), satu baris per barang ("Beli tangga lipat"), dan jadi item open "Beli <barang>"
+PIC Anang sampai chat menyebut sudah dibeli/datang."""
 
 
 def _pengetahuan() -> str:
