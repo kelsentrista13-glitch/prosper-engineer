@@ -34,6 +34,7 @@ SISTEM = ("created the group", "end-to-end encrypted", "added", "joined using", 
 def samarkan(t: str) -> str:
     t = re.sub(r"(?i)\b(pass(word)?|pwd|sandi|kata sandi|pin|otp)\s*[:=]\s*\S+", r"\1 : [DIRAHASIAKAN]", t)
     t = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[email]", t)
+    t = re.sub(r"(?<![\d.,])(\+?\d[\d -]{8,}\d)(?![\d.,])", lambda m: "[nomor]" if len(re.sub(r"\D", "", m.group(1))) >= 9 else m.group(1), t)   # rekening / HP / NIK
     return t
 
 
