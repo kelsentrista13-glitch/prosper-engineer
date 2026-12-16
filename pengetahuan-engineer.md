@@ -19,7 +19,7 @@ Operation (ATMO / "ADMO site"), Tanjung - Tabalong, Kalimantan Selatan (zona WIT
 - TP1, TP2, TP3 masuk lewat jalur tambang (butuh mobil teregistrasi Adaro, plat DA).
 
 # Orang dan peran (dikonfirmasi Pak Kelsen 11 Des)
-- Heri Tambunan: SPV lapangan, mengatur Tim Supri (12 orang) dan Tim Sogol/Suryono (15 orang).
+- Heri Tambunan: SPV lapangan, mengatur Tim A (tim Supri, 12 orang) dan Tim B (tim Suryono/Sogol, 15 orang). Di laporan selalu pakai kode Tim A / Tim B.
   Tugas di laporan: pekerjaan fisik, manpower, alat kerja di lapangan, foto progres.
 - Nisa Prosper (Denisa): HSE, keselamatan, MCU, training & induksi, mobilisasi tim, ID badge.
 - Pak Anang (Anang Prabowo): manager, merangkap purchasing, request barang, pencatatan aset,

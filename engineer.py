@@ -152,7 +152,7 @@ class Tugas(BaseModel):
 
 
 class Tim(BaseModel):
-    nama: str = Field(description="Nama tim persis seperti di laporan SPV, mis. 'Team Supri', 'Team Suryono/Sogol'")
+    nama: str = Field(description="Kode tim: 'Tim A' (= tim Supri) atau 'Tim B' (= tim Suryono/Sogol). Jangan pakai nama mandor")
     manpower: str = Field(description="Jumlah orang, mis. '12 orang'. Kosong bila tidak diketahui")
     aktivitas: List[str] = Field(description="Aktivitas hari ini PERSIS dari laporan 'Aktifitas Harian' SPV (urutan & isi sama, "
                                              "hanya rapikan ejaan). Bila SPV belum kirim: isi dari chat/foto hari itu")
@@ -165,7 +165,7 @@ class Tim(BaseModel):
 
 class FotoKet(BaseModel):
     no: int = Field(description="Nomor foto seperti label 'Foto #n' di input")
-    tim: str = Field(description="Nama tim persis seperti di 'tim' (mis. 'Team Supri'), atau 'Lainnya'")
+    tim: str = Field(description="Kode tim persis seperti di 'tim' ('Tim A' / 'Tim B'), atau 'Lainnya'")
     aktivitas: str = Field(description="Aktivitas yang terlihat, bahasa Indonesia singkat, mis. 'Pabrikasi besi LG-2'")
     caption_en: str = Field(description="Caption formal English for the owner PDF, e.g. 'Rebar fabrication LG-2'")
     tampil: bool = Field(default=True, description="false bila foto bukan pekerjaan atau memuat hal sensitif "
@@ -203,7 +203,8 @@ class Baris(BaseModel):
 
 class Orang(BaseModel):
     kelompok: str = Field(description="'Site Office' or 'Site'")
-    jabatan: str = Field(description="Role in English, e.g. 'Site Manager', 'HSE Officer', 'Supervisor', 'Skilled Labour (Team Supri)'")
+    jabatan: str = Field(description="Role in English, e.g. 'Site Manager', 'HSE Officer', 'Supervisor', 'Skilled Labour (Tim A)'")
+    singkat: str = Field(default="", description="Label pendek untuk WhatsApp: 'SM', 'SPV', 'HSE', 'Tim A', 'Tim B', dst.")
     jumlah: int
 
 
@@ -309,6 +310,8 @@ Catatan, Rencana Kerja Besok). IKUTI format dan isinya apa adanya (jangan diring
 apa yang Anda temukan di chat & foto hari itu yang belum tertulis di sana (aktivitas_tambahan / rencana_tambahan / catatan).
 Bila SPV mengirim lebih dari sekali, pakai yang terakhir. Bila belum ada, kosongkan 'spv' dan susun per tim dari chat.
 Angka manpower & cuaca dari SPV juga dipakai untuk PDF.
+Tim memakai KODE: Tim A = tim Supri (12 orang), Tim B = tim Suryono/Sogol (15 orang); jangan tulis nama mandor sebagai
+nama tim. Manpower PDF diisi lengkap per jabatan dengan 'singkat' (mis. SM 1, SPV 1, HSE 1, Tim A 12, Tim B 15).
 Setiap foto (label 'Foto #n') masukkan ke 'foto' dengan tim & aktivitas yang cocok, supaya ditempatkan di bawahnya.
 Perbarui daftar OPEN/PENDING: item lama tetap ada kecuali chat/foto
 menunjukkan selesai (status 'selesai'); tambahkan item baru. Lalu susun rencana kerja BESOK ({besok:%A %d/%m/%Y})
@@ -395,10 +398,12 @@ def teks_status(items: list, sekarang: datetime = None, catatan: bool = False) -
 def teks_manpower(lap) -> str:
     """Total sama dengan PDF (A. MANPOWER), mis. '👷 Manpower: 30 org (Site Office 3 · Site 27)'."""
     if lap.pdf and lap.pdf.manpower:
-        kel = {}
+        rinci = {}
         for o in lap.pdf.manpower:
-            kel[o.kelompok] = kel.get(o.kelompok, 0) + o.jumlah
-        return f"👷 *Manpower: {sum(kel.values())} org* (" + " · ".join(f"{k} {n}" for k, n in kel.items()) + ")"
+            k = o.singkat or o.jabatan
+            rinci[k] = rinci.get(k, 0) + o.jumlah
+        return "\n".join([f"👷 *Manpower: {sum(rinci.values())} org*"] + [f"• {n} {k}" if not k.lower().startswith("tim")
+                                                                           else f"• {k} {n}" for k, n in rinci.items()])
     bagian = []
     for t in lap.tim:
         m = re.search(r"\d+", t.manpower or "")
@@ -406,7 +411,7 @@ def teks_manpower(lap) -> str:
             bagian.append((t.nama, int(m.group())))
     if not bagian:
         return "👷 *Manpower:* -"
-    return f"👷 *Manpower: {sum(n for _, n in bagian)} org* (" + " · ".join(f"{a} {n}" for a, n in bagian) + ")"
+    return "\n".join([f"👷 *Manpower: {sum(n for _, n in bagian)} org*"] + [f"• {a} {n}" for a, n in bagian])
 
 
 def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool = False) -> str:
