@@ -35,7 +35,7 @@ for i in $(seq 30); do curl -sf http://127.0.0.1:8100/health >/dev/null && break
 
 # 4. ID grup otomatis (cari grup yang namanya memuat ADARO)
 if [ -z "$(ambil GRUP_ENGINEER .env)" ]; then
-  HASIL=$(docker compose exec -T engineer python impor_riwayat.py --cari-grup "$NAMA_GRUP" || true)
+  HASIL=$(docker compose exec -T engineer python impor_riwayat.py --cari-grup "$NAMA_GRUP" </dev/null || true)
   echo "$HASIL"
   GID=$(echo "$HASIL" | grep -m1 -i 'PROSPER - ADARO' | cut -f1)
   [ -n "$GID" ] || GID=$(echo "$HASIL" | head -1 | cut -f1)
@@ -62,6 +62,6 @@ fi
 curl -s -H "$H" $U | python3 -c 'import json,sys;s=json.load(sys.stdin);print("WhatsApp:",s.get("status"),"| webhook engineer:", any("prosper-engineer" in x.get("url","") for x in (s.get("config") or {}).get("webhooks") or []))'
 
 # 6. baca percakapan lama + susun laporan susulan (TIDAK dikirim ke grup)
-docker compose exec -T engineer python impor_riwayat.py --laporan
+docker compose exec -T engineer python impor_riwayat.py --laporan </dev/null
 echo
 echo "SELESAI. Bot engineer aktif. Ketik #status di grup ADARO untuk mencoba, #laporan untuk mengirim laporan ke grup."

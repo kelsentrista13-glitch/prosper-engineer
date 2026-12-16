@@ -589,6 +589,18 @@ def _bridge():
     return wa
 
 
+def pesan_galat(e: Exception) -> str:
+    """Pesan error yang jelas untuk grup (tanpa detail teknis/rahasia)."""
+    t = str(e).lower()
+    if "credit balance" in t or "billing" in t:
+        return "⚠️ Kredit AI (Anthropic) habis, bot belum bisa menjawab. Mohon isi saldo dulu, lalu ulangi pesannya."
+    if "authentication" in t or "api key" in t or "401" in t:
+        return "⚠️ Kunci API AI tidak valid. Mohon cek ANTHROPIC_API_KEY di server."
+    if "overloaded" in t or "529" in t or "rate" in t or "429" in t:
+        return "⚠️ Layanan AI sedang sibuk. Coba lagi beberapa menit lagi."
+    return "⚠️ Maaf, sedang ada gangguan. Coba lagi sebentar."
+
+
 def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", nomor: str = ""):
     wb = _bridge()
     t = teks.strip()
@@ -643,7 +655,7 @@ def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", no
                 wb.kirim_teks(chat, j.jawaban, reply_to)
     except Exception as e:
         print(f"[engineer] perintah gagal: {e}", flush=True)
-        wb.kirim_teks(chat, "Maaf, sedang ada gangguan. Coba lagi sebentar.", reply_to)
+        wb.kirim_teks(chat, pesan_galat(e), reply_to)
 
 
 def nomor_pengirim(p: dict) -> str:
