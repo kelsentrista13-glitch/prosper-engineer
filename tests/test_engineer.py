@@ -91,7 +91,7 @@ jenis = [k[0] for k in keluar]
 assert jenis == ["TEKS", "FILE"] and keluar[0][1] == "999@g.us", keluar
 assert "Aktifitas Harian" in keluar[0][2] and "_*Team Supri*_" in keluar[0][2] and "➕ Bending pad TP4" in keluar[0][2], keluar[0][2]
 assert "📷 1 foto: Bending pad TP4" in keluar[0][2] and "Rencana Kerja Besok" in keluar[0][2]
-assert "FOLLOW UP BESOK" in keluar[0][2] and "*Nisa* (HSE)" in keluar[0][2] and "Genset sewa" in keluar[0][2]
+assert "🔵 FOLLOW UP BESOK" in keluar[0][2] and "*Nisa*" in keluar[0][2] and "👷 *Manpower: 12 org*" in keluar[0][2] and "Genset sewa" in keluar[0][2]
 pdf = sorted((en.DIR / "laporan").glob("*.pdf"))[0]
 assert pdf.read_bytes()[:4] == b"%PDF" and "base64" in pdf.with_suffix(".html").read_text()
 print("ok: laporan malam teks + PDF (dengan foto) ke grup:", pdf.name, pdf.stat().st_size, "byte")

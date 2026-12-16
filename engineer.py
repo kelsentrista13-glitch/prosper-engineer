@@ -251,7 +251,9 @@ HAL SENSITIF TIDAK BOLEH MASUK LAPORAN (teks grup maupun PDF), walau ada di chat
 - harga, nilai kontrak, unit price, margin, pembayaran, BOQ, negosiasi, dan strategi terhadap pihak lain;
 - konflik/gosip tentang perusahaan atau orang lain (mis. subkon lain, oknum owner), candaan, dan urusan pribadi.
 Bila ragu, jangan dimasukkan. Saat menjawab pertanyaan # pun, jangan membeberkan hal-hal di atas.
-Jangan mengarang: bila tidak ada di chat, jangan ditulis."""
+Jangan mengarang: bila tidak ada di chat, jangan ditulis.
+BAHASA SINGKAT (kecuali isi laporan SPV yang disalin apa adanya): judul item open maks 6 kata, catatan maks 6 kata,
+tiap poin tambahan/risiko/tugas maks 8 kata, tanpa kalimat penjelasan. Tugas follow up maks 3 per orang, risiko maks 2."""
 
 
 def _pengetahuan() -> str:
@@ -370,24 +372,44 @@ def _hari(sejak: str, sekarang: datetime) -> int:
 HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 
 
-def teks_status(items: list, sekarang: datetime = None) -> str:
+def teks_status(items: list, sekarang: datetime = None, catatan: bool = False) -> str:
+    """Satu baris pendek per item: 🔴 open / 🟡 pending, PIC, umur (hari)."""
     sekarang = sekarang or datetime.now()
     baris = []
     for i, it in enumerate(items, 1):
         h = _hari(it.get("sejak", ""), sekarang)
-        hari = f"*{h} hari*" if h >= 7 else f"{h} hari"
-        cat = f" — {it['catatan']}" if it.get("catatan") else ""
-        tanda = "⏳" if it.get("status") == "pending" else "•"
+        hari = f"*{h} hr*" if h >= 7 else f"{h} hr"
+        tanda = "🟡" if it.get("status") == "pending" else "🔴"
+        cat = it.get("catatan", "")
+        cat = f" ({cat[:45].rstrip()}{'…' if len(cat) > 45 else ''})" if catatan and cat else ""
         baris.append(f"{i}. {tanda} {it.get('judul')} · {it.get('pic')} · {hari}{cat}")
-    return "\n".join(baris) or "Tidak ada item open. 👍"
+    return "\n".join(baris) or "Tidak ada item open 🟢"
+
+
+def teks_manpower(lap) -> str:
+    """'👷 Manpower: 29 org (Team Supri 12 · Team Suryono/Sogol 15 · Site Office 2)'"""
+    bagian = []
+    for t in lap.tim:
+        m = re.search(r"\d+", t.manpower or "")
+        if m:
+            bagian.append((t.nama, int(m.group())))
+    if lap.pdf and lap.pdf.manpower:
+        kantor = sum(o.jumlah for o in lap.pdf.manpower if o.kelompok.lower() == "site office")
+        if kantor:
+            bagian.append(("Site Office", kantor))
+        if not bagian:
+            bagian = [(o.jabatan, o.jumlah) for o in lap.pdf.manpower]
+    if not bagian:
+        return "👷 *Manpower:* -"
+    return f"👷 *Manpower: {sum(n for _, n in bagian)} org* (" + " · ".join(f"{a} {n}" for a, n in bagian) + ")"
 
 
 def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool = False) -> str:
     besok = sekarang + timedelta(days=1)
     s = ["*Aktifitas Harian*" + (" _(REVISI)_" if revisi else ""), f"_Tgl : {sekarang:%d/%m/%Y}_",
          f"_Hari : {HARI[sekarang.weekday()]}_", f"_Cuaca : {lap.cuaca or '-'}_", ""]
-    s += [f"_✍️ Dari laporan SPV ({lap.spv}), ➕ = tambahan engineer dari chat & foto_" if lap.spv
-          else "_⚠️ Aktifitas Harian SPV belum masuk, disusun engineer dari chat & foto_", ""]
+    s += [teks_manpower(lap)]
+    s += [f"_Sumber: SPV ({lap.spv}) · ➕ tambahan engineer_" if lap.spv else "_❗ Laporan SPV belum masuk, disusun dari chat_", ""]
     for t in lap.tim:
         s += [f"_*{t.nama}*_", f"* Manpower : {t.manpower or '-'}", "* Aktivitas :"]
         s += [f"{i}. {x}" for i, x in enumerate(t.aktivitas, 1)] + [f"➕ {x}" for x in t.aktivitas_tambahan]
@@ -403,18 +425,18 @@ def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool =
             if t.rencana or t.rencana_tambahan:
                 s += [f"_*{t.nama}*_"] + [f"* {x}" for x in t.rencana] + [f"➕ {x}" for x in t.rencana_tambahan] + [""]
     s += ["━━━━━━━━━━━━", "*🛠️ CATATAN ENGINEER*", ""]
-    s += [f"*📌 OPEN / PENDING ({len(items)})*", teks_status(items, sekarang), ""]
+    s += [f"*🔴 OPEN / 🟡 PENDING ({len(items)})*", teks_status(items, sekarang), ""]
     selesai = [it.judul for it in lap.items if it.status == "selesai"]
     if selesai:
-        s += ["*✅ Selesai hari ini*"] + [f"• {x}" for x in selesai] + [""]
+        s += ["*🟢 SELESAI*"] + [f"• {x}" for x in selesai] + [""]
     if lap.risiko:
-        s += ["*⚠️ Risiko*"] + [f"• {x}" for x in lap.risiko] + [""]
-    s += [f"*📅 FOLLOW UP BESOK ({HARI[besok.weekday()]} {besok:%d/%m})*"]
+        s += ["*⛔ RISIKO*"] + [f"• {x}" for x in lap.risiko] + [""]
+    s += [f"*🔵 FOLLOW UP BESOK ({HARI[besok.weekday()]} {besok:%d/%m})*"]
     for t in lap.rencana:
-        s += ["", f"*{t.nama}* ({t.peran})"] + [f"{i}. {x}" for i, x in enumerate(t.tugas, 1)]
+        s += ["", f"*{t.nama}*"] + [f"{i}. {x}" for i, x in enumerate(t.tugas, 1)]
     if lap.keputusan:
-        s += ["", "*❓ Menunggu keputusan Bapak*"] + [f"• {x}" for x in lap.keputusan]
-    s += ["", "_Reply dengan # untuk menambah / merevisi. #status · #selesai N_"]
+        s += ["", "*❓ PERLU KEPUTUSAN*"] + [f"• {x}" for x in lap.keputusan]
+    s += ["", "_Balas dengan # untuk revisi / tutup item_"]
     return "\n".join(s)
 
 
@@ -575,7 +597,7 @@ def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", no
     kata, sisa = (m.group(1).lower(), m.group(2).strip()) if m else ("", t.lstrip("#").strip())
     try:
         if kata == "status" and not sisa:
-            wb.kirim_teks(chat, "*📌 OPEN / PENDING*\n" + teks_status(_baca_state().get("items", [])), reply_to)
+            wb.kirim_teks(chat, "*📌 OPEN / PENDING*\n" + teks_status(_baca_state().get("items", []), catatan=True), reply_to)
         elif kata == "selesai" and re.match(r"\d+\b", sisa):
             n = re.match(r"(\d+)\s*(.*)", sisa, re.S)
             with _LOCK:
@@ -613,7 +635,7 @@ def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", no
                     ada = ", ".join(tanggal_laporan()[-7:]) or "belum ada"
                     wb.kirim_teks(chat, f"Laporan tanggal {j.tanggal} tidak ada. Laporan yang tersedia: {ada}.", reply_to)
             elif j.jenis == "status":
-                wb.kirim_teks(chat, "*📌 OPEN / PENDING*\n" + teks_status(_baca_state().get("items", [])), reply_to)
+                wb.kirim_teks(chat, "*📌 OPEN / PENDING*\n" + teks_status(_baca_state().get("items", []), catatan=True), reply_to)
             elif j.jenis == "ubah" and j.laporan:
                 teks_lap, pdf = simpan_laporan(j.laporan, datetime.now(), revisi=True)
                 wb.kirim_teks(chat, j.jawaban, reply_to)
