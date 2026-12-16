@@ -257,12 +257,12 @@ def main():
 
     if a.ulang_laporan:
         teks, pdf = eng.buat_laporan(kirim=False, sejak=datetime.strptime(a.ulang_laporan, "%Y-%m-%d %H:%M"))
-        print("\n" + teks + f"\n\n[impor] PDF: {pdf}\nLaporan hari ini sudah diganti. Ketik #daily report hari ini di grup untuk mengirimnya.")
+        print("\n" + teks.replace(eng.PISAH.strip(), "-------- (pesan 2) --------") + f"\n\n[impor] PDF: {pdf}\nLaporan hari ini sudah diganti. Ketik #daily report hari ini di grup untuk mengirimnya.")
     elif a.laporan:
         # sebelum jam laporan: laporan sementara (laporan malam tetap jalan); sesudahnya: laporan hari ini
         # (bila penjadwal sudah membuatnya, yang tersimpan ditampilkan; tidak ada laporan ganda)
         teks, pdf = eng.keluarkan_laporan("")
-        print("\n" + (teks or "(laporan belum ada)") + f"\n\n[impor] PDF: {pdf}\n"
+        print("\n" + (teks or "(laporan belum ada)").replace(eng.PISAH.strip(), "-------- (pesan 2) --------") + f"\n\n[impor] PDF: {pdf}\n"
               "Laporan ini TIDAK dikirim oleh perintah ini. Ketik #daily report hari ini di grup untuk mengirimnya.")
 
 if __name__ == "__main__":

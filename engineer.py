@@ -372,6 +372,13 @@ def _hari(sejak: str, sekarang: datetime) -> int:
         return 0
 
 
+PISAH = "\n<<<pesan-2>>>\n"      # laporan dikirim sebagai 2 pesan: (1) aktivitas hari ini + PDF, (2) rencana besok + follow up
+
+
+def bagian_laporan(teks: str) -> list:
+    return [x.strip() for x in teks.split(PISAH.strip()) if x.strip()]
+
+
 HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 
 
@@ -386,18 +393,17 @@ def teks_status(items: list, sekarang: datetime = None, catatan: bool = False) -
 
 
 def teks_manpower(lap) -> str:
-    """'👷 Manpower: 29 org (Team Supri 12 · Team Suryono/Sogol 15 · Site Office 2)'"""
+    """Total sama dengan PDF (A. MANPOWER), mis. '👷 Manpower: 30 org (Site Office 3 · Site 27)'."""
+    if lap.pdf and lap.pdf.manpower:
+        kel = {}
+        for o in lap.pdf.manpower:
+            kel[o.kelompok] = kel.get(o.kelompok, 0) + o.jumlah
+        return f"👷 *Manpower: {sum(kel.values())} org* (" + " · ".join(f"{k} {n}" for k, n in kel.items()) + ")"
     bagian = []
     for t in lap.tim:
         m = re.search(r"\d+", t.manpower or "")
         if m:
             bagian.append((t.nama, int(m.group())))
-    if lap.pdf and lap.pdf.manpower:
-        kantor = sum(o.jumlah for o in lap.pdf.manpower if o.kelompok.lower() == "site office")
-        if kantor:
-            bagian.append(("Site Office", kantor))
-        if not bagian:
-            bagian = [(o.jabatan, o.jumlah) for o in lap.pdf.manpower]
     if not bagian:
         return "👷 *Manpower:* -"
     return f"👷 *Manpower: {sum(n for _, n in bagian)} org* (" + " · ".join(f"{a} {n}" for a, n in bagian) + ")"
@@ -411,18 +417,18 @@ def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool =
     s += ([] if lap.spv else ["_❗ Laporan SPV belum masuk, disusun dari chat_"]) + [""]
     for t in lap.tim:
         s += [f"_*{t.nama}*_", f"* Manpower : {t.manpower or '-'}", "* Aktivitas :"]
-        s += [f"{i}. {x}" for i, x in enumerate(t.aktivitas, 1)] + [f"➕ {x}" for x in t.aktivitas_tambahan]
+        s += [f"{i}. {x}" for i, x in enumerate(t.aktivitas, 1)] + [f"◦ {x}" for x in t.aktivitas_tambahan]
         nf = [f for f in lap.foto if f.tampil and f.tim.lower() == t.nama.lower()]
         s += ([f"📷 {len(nf)} foto: " + "; ".join(dict.fromkeys(f.aktivitas for f in nf))] if nf else []) + [""]
     if lap.progres:
-        s += ["_*Lainnya*_"] + [f"➕ {x}" for x in lap.progres] + [""]
+        s += ["_*Lainnya*_"] + [f"◦ {x}" for x in lap.progres] + [""]
     if lap.catatan:
         s += ["Catatan :"] + [f"* {x}" for x in lap.catatan] + [""]
-    if any(t.rencana or t.rencana_tambahan for t in lap.tim):
-        s += ["*Rencana Kerja Besok*", ""]
-        for t in lap.tim:
-            if t.rencana or t.rencana_tambahan:
-                s += [f"_*{t.nama}*_"] + [f"* {x}" for x in t.rencana] + [f"➕ {x}" for x in t.rencana_tambahan] + [""]
+    rencana_tim = []
+    for t in lap.tim:
+        if t.rencana or t.rencana_tambahan:
+            rencana_tim += [f"_*{t.nama}*_"] + [f"* {x}" for x in t.rencana] + [f"◦ {x}" for x in t.rencana_tambahan] + [""]
+    s += [PISAH, f"*📅 RENCANA KERJA BESOK · {HARI[besok.weekday()]} {besok:%d/%m}*", ""] + rencana_tim
     s += ["━━━━━━━━━━━━", "*🛠️ CATATAN ENGINEER*", ""]
     s += [f"*🔴 OPEN ({len(items)})*", teks_status(items, sekarang), ""]
     selesai = [it.judul for it in lap.items if it.status == "selesai"]
@@ -430,7 +436,7 @@ def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool =
         s += ["*🟢 SELESAI*"] + [f"• {x}" for x in selesai] + [""]
     if lap.risiko:
         s += ["*⛔ RISIKO*"] + [f"• {x}" for x in lap.risiko] + [""]
-    s += [f"*🔵 FOLLOW UP BESOK ({HARI[besok.weekday()]} {besok:%d/%m})*"]
+    s += ["*🔵 FOLLOW UP*"]
     for t in lap.rencana:
         s += ["", f"*{t.nama}*"] + [f"{i}. {x}" for i, x in enumerate(t.tugas, 1)]
     if lap.keputusan:
@@ -501,11 +507,15 @@ def setujui(nomor: str, nama: str):
 
 
 def kirim_laporan(teks: str, pdf, reply_to=None):
+    """Pesan 1: aktivitas hari ini + PDF. Pesan 2: rencana besok + catatan engineer / follow up."""
     wb = _bridge()
+    bagian = bagian_laporan(teks)
     for chat in tujuan():
-        wb.kirim_teks(chat, teks, reply_to if chat in GRUP else None)
+        wb.kirim_teks(chat, bagian[0], reply_to if chat in GRUP else None)
         if pdf:
             kirim_pdf(chat, pdf)
+        for b in bagian[1:]:
+            wb.kirim_teks(chat, b)
 
 
 def kirim_pdf(chat: str, pdf: Path):
