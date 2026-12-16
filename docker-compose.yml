@@ -19,7 +19,7 @@ services:
       ENGINEER_PENYETUJU: ${ENGINEER_PENYETUJU:-}
       ENGINEER_TTD_OTOMATIS: ${ENGINEER_TTD_OTOMATIS:-1}
       TZ: Asia/Jakarta
-    volumes: ["./output:/app/output"]
+    volumes: ["./output:/app/output", "./riwayat:/app/riwayat"]   # riwayat: export chat WhatsApp (boleh ditambah tanpa build ulang)
     networks: [voucher]
 
 networks:

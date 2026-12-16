@@ -64,3 +64,25 @@ assert sum(ir.simpan(p + w).values()) == 0   # aman diulang
 semua = en.pesan_sejak(datetime(2026, 12, 9))
 assert [r["waktu"] for r in semua] == sorted(r["waktu"] for r in semua)
 print("SEMUA OK")
+
+# export DENGAN media: foto ditautkan ke pesan yang sudah tercatat tanpa foto, tidak dobel
+import zipfile  # noqa: E402
+from PIL import Image  # noqa: E402
+Image.new("RGB", (40, 30), (1, 2, 3)).save(TMP / "a.jpg")
+zp = ir.RIWAYAT / "media.zip"
+with zipfile.ZipFile(zp, "w") as z:
+    z.writestr("_chat.txt", "‎[10/12/26, 08.02.00] Heri: TP4 bending ‎<attached: 00000001-PHOTO-2026-12-10-08-02-00.jpg>\n"
+                            "‎[10/12/26, 08.02.10] Heri: ‎<attached: 00000002-PHOTO-2026-12-10-08-02-10.jpg>\n"
+                            "‎[10/12/26, 08.02.15] Heri: ‎<attached: 00000003-PHOTO-2026-12-10-08-02-15.jpg>\n")
+    for i in (1, 2, 3):
+        z.write(TMP / "a.jpg", f"0000000{i}-PHOTO-2026-12-10-08-02-{'00' if i == 1 else '10' if i == 2 else '15'}.jpg")
+p2 = ir.baca_export(ir._teks_export(zp), "PROSPER - ADARO")
+assert ir.foto_dari_zip(zp, p2) == 3
+j2 = ir.simpan(p2)
+assert j2 == {"2026-12-10": 2, "2026-12-10 (foto)": 1}, j2      # "TP4 bending" dapat fotonya; 2 foto tanpa teks = pesan baru
+p3 = ir.baca_export(ir._teks_export(zp), "PROSPER - ADARO")
+ir.foto_dari_zip(zp, p3)
+assert ir.simpan(p3) == {}, "impor ulang tidak boleh dobel"
+log10 = [json.loads(b) for b in (en.DIR / "log" / "2026-12-10.jsonl").read_text().splitlines()]
+assert sum(1 for r in log10 if r.get("foto")) == 3 and sum(1 for r in log10 if "TP4" in r["teks"]) == 1, log10
+print("ok: export dengan media")

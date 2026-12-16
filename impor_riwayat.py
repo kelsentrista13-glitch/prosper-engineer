@@ -63,8 +63,13 @@ def baca_export(teks: str, grup_nama: str = "") -> list:
         if (grup_nama and nama == grup_nama) or any(x in isi for x in SISTEM[-3:]):
             continue        # baris sistem grup / pesan yang dihapus
         rec = {"waktu": f"{th:04d}-{int(b):02d}-{int(d):02d} {int(j):02d}:{mn}", "nama": nama or "?", "teks": isi}
+        ml = re.search(r"<attached: ([^>]+)>|(\S+\.\w{2,5}) \(file attached\)", isi)   # export "dengan media" (iPhone / Android)
         md = re.search(r"(image|video|audio|sticker|document|GIF) omitted$", isi)
-        if md:
+        if ml:
+            rec["lampiran"] = (ml.group(1) or ml.group(2)).strip()
+            rec["teks"] = (isi[:ml.start()] + isi[ml.end():]).strip()
+            rec["media"] = "image" if re.search(r"\.(jpe?g|png|webp|heic)$", rec["lampiran"], re.I) else "file"
+        elif md:
             rec["teks"] = isi[:md.start()].strip()
             rec["media"] = md.group(1) + " (tidak ikut di export)"
         out.append(rec)
@@ -73,6 +78,30 @@ def baca_export(teks: str, grup_nama: str = "") -> list:
         r["teks"] = samarkan(r["teks"].strip())
         r["sumber"] = "export"
     return out
+
+
+FOTO_EXT = re.compile(r"\.(jpe?g|png|webp|heic)$", re.I)
+
+
+def foto_dari_zip(f: Path, pesan: list) -> int:
+    """Export 'dengan media': salin foto di zip ke folder foto bot dan tautkan ke pesannya."""
+    n = 0
+    if f.suffix.lower() != ".zip":
+        return 0
+    with zipfile.ZipFile(f) as z:
+        isi = {Path(x).name: x for x in z.namelist() if not x.endswith("/")}
+        for r in pesan:
+            nama = r.pop("lampiran", "")
+            if not nama or nama not in isi or not FOTO_EXT.search(nama):
+                continue
+            tujuan = eng.DIR / "foto" / r["waktu"][:10] / re.sub(r"[^A-Za-z0-9._-]", "", nama)
+            tujuan.parent.mkdir(parents=True, exist_ok=True)
+            if not tujuan.exists():
+                tujuan.write_bytes(z.read(isi[nama]))
+            r["foto"] = str(tujuan.relative_to(eng.DIR))
+            r["media"] = "image"
+            n += 1
+    return n
 
 
 # ---------------------------------------------------------------- 2. WAHA
@@ -155,18 +184,34 @@ def simpan(pesan: list) -> dict:
     for hari, daftar in per_hari.items():
         f = eng.DIR / "log" / f"{hari}.jsonl"
         f.parent.mkdir(parents=True, exist_ok=True)
-        ada = set()
+        lama = []
         if f.exists():
             for b in f.read_text().splitlines():
                 try:
-                    ada.add(_kunci(json.loads(b)))
+                    lama.append(json.loads(b))
                 except ValueError:
                     pass
-        baru = []
+        ada = {}
+        for r in lama:
+            ada.setdefault(_kunci(r), []).append(r)
+        baru, diubah = [], 0
         for r in daftar:
-            if _kunci(r) not in ada and (r.get("teks") or r.get("media")):
-                ada.add(_kunci(r))
+            sama = ada.get(_kunci(r))
+            if sama and not (r.get("foto") and r["foto"] not in {x.get("foto") for x in sama}):
+                continue                      # sudah tercatat
+            kosong = next((x for x in (sama or []) if not x.get("foto") and x in lama), None)
+            if kosong:                        # tercatat dari export tanpa media -> pasang fotonya
+                kosong["foto"], kosong["media"] = r["foto"], "image"
+                diubah += 1
+            elif r.get("teks") or r.get("media"):
+                ada.setdefault(_kunci(r), []).append(r)
                 baru.append(r)
+        if diubah:
+            with eng._LOCK:
+                tmp = f.with_suffix(".tmp")
+                tmp.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lama))
+                tmp.replace(f)
+            jumlah[hari + " (foto)"] = diubah
         if baru:
             with eng._LOCK, f.open("a") as fh:
                 for r in baru:
@@ -182,6 +227,8 @@ def main():
     ap.add_argument("--batas", type=int, default=2000, help="maks pesan yang diminta dari WAHA")
     ap.add_argument("--tanpa-waha", action="store_true")
     ap.add_argument("--laporan", action="store_true", help="susun laporan susulan setelah impor (tidak dikirim)")
+    ap.add_argument("--ulang-laporan", metavar="SEJAK", help="susun ULANG laporan hari ini dari chat sejak 'YYYY-MM-DD HH:MM' "
+                                                            "(mis. setelah foto masuk). Tidak dikirim; kirim dengan #daily report hari ini")
     a = ap.parse_args()
 
     if a.cari_grup:
@@ -194,7 +241,8 @@ def main():
     for f in sorted(RIWAYAT.glob("*")) if RIWAYAT.exists() else []:
         if f.suffix.lower() in (".txt", ".zip"):
             p = baca_export(_teks_export(f), a.grup_nama)
-            print(f"[impor] export {f.name}: {len(p)} pesan" + (f" ({p[0]['waktu'][:10]} s/d {p[-1]['waktu'][:10]})" if p else ""))
+            nf = foto_dari_zip(f, p)
+            print(f"[impor] export {f.name}: {len(p)} pesan, {nf} foto" + (f" ({p[0]['waktu'][:10]} s/d {p[-1]['waktu'][:10]})" if p else ""))
             pesan += p
     if not a.tanpa_waha:
         for g in sorted(eng.GRUP):
@@ -202,10 +250,15 @@ def main():
             print(f"[impor] WAHA {g}: {len(p)} pesan" + (f" ({p[0]['waktu'][:10]} s/d {p[-1]['waktu'][:10]})" if p else ""))
             pesan += p
     jumlah = simpan(pesan)
-    print(f"[impor] tersimpan {sum(jumlah.values())} pesan baru di {len(jumlah)} hari"
-          + (f", {min(jumlah)} s/d {max(jumlah)}" if jumlah else ""))
+    hari = [k for k in jumlah if "(foto)" not in k]
+    print(f"[impor] tersimpan {sum(jumlah[k] for k in hari)} pesan baru di {len(hari)} hari"
+          + (f", {min(hari)} s/d {max(hari)}" if hari else "")
+          + f"; foto ditautkan ke {sum(v for k, v in jumlah.items() if '(foto)' in k)} pesan lama")
 
-    if a.laporan:
+    if a.ulang_laporan:
+        teks, pdf = eng.buat_laporan(kirim=False, sejak=datetime.strptime(a.ulang_laporan, "%Y-%m-%d %H:%M"))
+        print("\n" + teks + f"\n\n[impor] PDF: {pdf}\nLaporan hari ini sudah diganti. Ketik #daily report hari ini di grup untuk mengirimnya.")
+    elif a.laporan:
         # sebelum jam laporan: laporan sementara (laporan malam tetap jalan); sesudahnya: laporan hari ini
         # (bila penjadwal sudah membuatnya, yang tersimpan ditampilkan; tidak ada laporan ganda)
         teks, pdf = eng.keluarkan_laporan("")

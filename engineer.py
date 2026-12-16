@@ -527,11 +527,11 @@ def keluarkan_laporan(tgl: str = ""):
     return laporan_tanggal(tgl)
 
 
-def buat_laporan(kirim: bool = True, sementara: bool = False):
+def buat_laporan(kirim: bool = True, sementara: bool = False, sejak: datetime = None):
     sekarang = datetime.now()
     state = _baca_state()
     try:
-        sejak = datetime.strptime(state.get("terakhir", ""), "%Y-%m-%d %H:%M")
+        sejak = sejak or datetime.strptime(state.get("terakhir", ""), "%Y-%m-%d %H:%M")
     except ValueError:
         sejak = sekarang - timedelta(days=1)
     pesan = pesan_sejak(sejak)
