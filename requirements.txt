@@ -1,0 +1,7 @@
+playwright==1.49.1
+anthropic
+pydantic>=2
+fastapi
+uvicorn
+pillow
+pillow-heif

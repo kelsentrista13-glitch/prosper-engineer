@@ -1,0 +1,8 @@
+.env
+output/*
+!output/.keep
+__pycache__/
+# data pribadi: hanya lewat zip ke server, tidak masuk git
+riwayat/*
+!riwayat/.keep
+ttd-*.png

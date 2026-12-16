@@ -1,0 +1,28 @@
+# Bot ENGINEER, berdiri sendiri. Jalankan di folder terpisah, mis. /opt/prosper-engineer:  docker compose up -d --build
+# Tidak mengubah apa pun di /opt/prosper-voucher. Hanya memakai jaringan docker-nya agar bisa bicara dengan WAHA.
+services:
+  engineer:
+    build: .
+    container_name: prosper-engineer
+    restart: unless-stopped
+    ports: ["127.0.0.1:8100:8000"]
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+      ENGINEER_TOKEN: ${ENGINEER_TOKEN}
+      WAHA_URL: http://waha:3000
+      WAHA_API_KEY: ${WAHA_API_KEY}
+      GRUP_ENGINEER: ${GRUP_ENGINEER:-}
+      ENGINEER_JAM: ${ENGINEER_JAM:-21:00}
+      ENGINEER_LAPOR_KE: ${ENGINEER_LAPOR_KE:-}
+      ENGINEER_TTD: ${ENGINEER_TTD:-}
+      ENGINEER_PENYETUJU: ${ENGINEER_PENYETUJU:-}
+      ENGINEER_TTD_OTOMATIS: ${ENGINEER_TTD_OTOMATIS:-1}
+      TZ: Asia/Jakarta
+    volumes: ["./output:/app/output"]
+    networks: [voucher]
+
+networks:
+  voucher:
+    external: true
+    name: prosper-voucher_default   # jaringan stack voucher (cek: docker network ls)
