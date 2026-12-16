@@ -253,7 +253,10 @@ HAL SENSITIF TIDAK BOLEH MASUK LAPORAN (teks grup maupun PDF), walau ada di chat
 Bila ragu, jangan dimasukkan. Saat menjawab pertanyaan # pun, jangan membeberkan hal-hal di atas.
 Jangan mengarang: bila tidak ada di chat, jangan ditulis.
 BAHASA SINGKAT (kecuali isi laporan SPV yang disalin apa adanya): judul item open maks 6 kata, catatan maks 6 kata,
-tiap poin tambahan/risiko/tugas maks 8 kata, tanpa kalimat penjelasan. Tugas follow up maks 3 per orang, risiko maks 2."""
+tiap poin tambahan/risiko/tugas maks 8 kata, tanpa kalimat penjelasan. Tugas follow up maks 3 per orang, risiko maks 2.
+PEMBELIAN: setiap permintaan beli/butuh barang di chat (mis. "belikan tangga lipat", "beli lampu sorot", "beli drum")
+masuk ke follow up Anang (purchasing) sebagai SATU tugas "Beli: tangga lipat, lampu sorot, drum" (tidak dihitung dalam
+batas 3), dan tiap barang jadi item open "Beli <barang>" PIC Anang sampai chat menyebut sudah dibeli/datang."""
 
 
 def _pengetahuan() -> str:
@@ -373,16 +376,12 @@ HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 
 
 def teks_status(items: list, sekarang: datetime = None, catatan: bool = False) -> str:
-    """Satu baris pendek per item: 🔴 open / 🟡 pending, PIC, umur (hari)."""
-    sekarang = sekarang or datetime.now()
+    """Satu baris pendek per item: judul · PIC. Pending ditampilkan sebagai open; tanpa umur hari."""
     baris = []
     for i, it in enumerate(items, 1):
-        h = _hari(it.get("sejak", ""), sekarang)
-        hari = f"*{h} hr*" if h >= 7 else f"{h} hr"
-        tanda = "🟡" if it.get("status") == "pending" else "🔴"
         cat = it.get("catatan", "")
         cat = f" ({cat[:45].rstrip()}{'…' if len(cat) > 45 else ''})" if catatan and cat else ""
-        baris.append(f"{i}. {tanda} {it.get('judul')} · {it.get('pic')} · {hari}{cat}")
+        baris.append(f"{i}. 🔴 {it.get('judul')} · {it.get('pic')}{cat}")
     return "\n".join(baris) or "Tidak ada item open 🟢"
 
 
@@ -409,7 +408,7 @@ def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool =
     s = ["*Aktifitas Harian*" + (" _(REVISI)_" if revisi else ""), f"_Tgl : {sekarang:%d/%m/%Y}_",
          f"_Hari : {HARI[sekarang.weekday()]}_", f"_Cuaca : {lap.cuaca or '-'}_", ""]
     s += [teks_manpower(lap)]
-    s += [f"_Sumber: SPV ({lap.spv}) · ➕ tambahan engineer_" if lap.spv else "_❗ Laporan SPV belum masuk, disusun dari chat_", ""]
+    s += ([] if lap.spv else ["_❗ Laporan SPV belum masuk, disusun dari chat_"]) + [""]
     for t in lap.tim:
         s += [f"_*{t.nama}*_", f"* Manpower : {t.manpower or '-'}", "* Aktivitas :"]
         s += [f"{i}. {x}" for i, x in enumerate(t.aktivitas, 1)] + [f"➕ {x}" for x in t.aktivitas_tambahan]
@@ -425,7 +424,7 @@ def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool =
             if t.rencana or t.rencana_tambahan:
                 s += [f"_*{t.nama}*_"] + [f"* {x}" for x in t.rencana] + [f"➕ {x}" for x in t.rencana_tambahan] + [""]
     s += ["━━━━━━━━━━━━", "*🛠️ CATATAN ENGINEER*", ""]
-    s += [f"*🔴 OPEN / 🟡 PENDING ({len(items)})*", teks_status(items, sekarang), ""]
+    s += [f"*🔴 OPEN ({len(items)})*", teks_status(items, sekarang), ""]
     selesai = [it.judul for it in lap.items if it.status == "selesai"]
     if selesai:
         s += ["*🟢 SELESAI*"] + [f"• {x}" for x in selesai] + [""]

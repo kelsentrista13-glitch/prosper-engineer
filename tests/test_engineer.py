@@ -80,7 +80,7 @@ print("ok: obrolan & foto dicatat diam-diam")
 
 kirim(body="#status")
 assert keluar[-1][0] == "TEKS" and "Induksi Tim Supri" in keluar[-1][2], keluar[-1]   # dari engineer_awal.json
-kirim(body="#selesai 6 genset datang")
+kirim(body="#selesai 5 genset datang")
 assert "Ditutup: Genset" in keluar[-1][2], keluar[-1]
 print("ok: #status, #selesai")
 
