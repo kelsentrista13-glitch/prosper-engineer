@@ -16,7 +16,7 @@ Kita **menambah satu webhook lagi** di sesi WAHA yang mengarah ke bot engineer. 
 ## Pasang (sekali, satu perintah)
 Syarat: nomor bot sudah dimasukkan ke grup PROSPER - ADARO. Dari Terminal Mac (zip ada di Downloads):
 ```
-scp -i ~/.ssh/prosper_baru.pem ~/Downloads/prosper-engineer.zip ubuntu@15.232.150.251:/tmp/ && ssh -i ~/.ssh/prosper_baru.pem ubuntu@15.232.150.251 'cd /opt && sudo unzip -oq /tmp/prosper-engineer.zip && sudo bash /opt/prosper-engineer/pasang.sh'
+scp -i ~/.ssh/prosper_baru.pem ~/Downloads/prosper-engineer.zip ubuntu@15.232.150.251:/tmp/ && ssh -i ~/.ssh/prosper_baru.pem ubuntu@15.232.150.251 'sudo python3 -m zipfile -e /tmp/prosper-engineer.zip /opt/ && sudo bash /opt/prosper-engineer/pasang.sh'
 ```
 `pasang.sh` melakukan semuanya:
 1. membuat `.env` (API key disalin dari `/opt/prosper-voucher/.env`, token baru acak);

@@ -316,12 +316,7 @@ PENGETAHUAN PROYEK:
 {_pengetahuan()}"""
     konten = _gambar(pesan) + [{"type": "text", "text":
         f"DAFTAR OPEN SEBELUMNYA:\n{_daftar_teks(state.get('items', []))}\n\nCHAT GRUP SEJAK LAPORAN TERAKHIR:\n{_teks_log(pesan)}"}]
-    r = ai_extract.client.messages.parse(
-        model=ai_extract.MODEL, max_tokens=16000, system=sistem,
-        messages=[{"role": "user", "content": konten}], output_format=Laporan)
-    if r.parsed_output is None:
-        raise RuntimeError(f"AI tidak bisa membuat laporan (stop_reason={r.stop_reason})")
-    lap = r.parsed_output
+    lap = ai_extract.tanya_json(sistem, konten, Laporan, max_tokens=20000)
     foto = daftar_foto(pesan)
     for f in lap.foto:                       # nomor foto -> file
         if 1 <= f.no <= len(foto):
@@ -361,12 +356,7 @@ DAFTAR OPEN SAAT INI:
 CHAT 2 HARI TERAKHIR:
 {_teks_log(pesan[-300:])}"""
     isi = f"{nama}: {teks}" + (f"\n(membalas pesan: {kutip[:1500]})" if kutip else "")
-    r = ai_extract.client.messages.parse(
-        model=ai_extract.MODEL, max_tokens=16000, system=sistem,
-        messages=[{"role": "user", "content": isi}], output_format=Jawab)
-    if r.parsed_output is None:
-        raise RuntimeError(f"AI tidak bisa menjawab (stop_reason={r.stop_reason})")
-    return r.parsed_output
+    return ai_extract.tanya_json(sistem, isi, Jawab, max_tokens=20000)
 
 
 # ---------------------------------------------------------------- format

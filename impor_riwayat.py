@@ -206,12 +206,11 @@ def main():
           + (f", {min(jumlah)} s/d {max(jumlah)}" if jumlah else ""))
 
     if a.laporan:
-        teks, pdf = eng.buat_laporan(kirim=False)
-        hari_ini = eng.DIR / "laporan" / f"{datetime.now():%Y-%m-%d}.txt"
-        if hari_ini.exists():       # supaya laporan malam jam 21.00 tetap jalan seperti biasa
-            hari_ini.rename(hari_ini.with_name(hari_ini.stem + "-susulan.txt"))
-        print("\n" + teks + f"\n\n[impor] PDF: {pdf}\nLaporan ini BELUM dikirim. Ketik #laporan di grup untuk mengirimnya.")
-
+        # sebelum jam laporan: laporan sementara (laporan malam tetap jalan); sesudahnya: laporan hari ini
+        # (bila penjadwal sudah membuatnya, yang tersimpan ditampilkan; tidak ada laporan ganda)
+        teks, pdf = eng.keluarkan_laporan("")
+        print("\n" + (teks or "(laporan belum ada)") + f"\n\n[impor] PDF: {pdf}\n"
+              "Laporan ini TIDAK dikirim oleh perintah ini. Ketik #daily report hari ini di grup untuk mengirimnya.")
 
 if __name__ == "__main__":
     main()
