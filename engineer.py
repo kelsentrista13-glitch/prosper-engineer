@@ -618,7 +618,7 @@ def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", no
     kata, sisa = (m.group(1).lower(), m.group(2).strip()) if m else ("", t.lstrip("#").strip())
     try:
         if kata == "status" and not sisa:
-            wb.kirim_teks(chat, "*📌 OPEN / PENDING*\n" + teks_status(_baca_state().get("items", []), catatan=True), reply_to)
+            wb.kirim_teks(chat, "*🔴 OPEN*\n" + teks_status(_baca_state().get("items", []), catatan=True), reply_to)
         elif kata == "selesai" and re.match(r"\d+\b", sisa):
             n = re.match(r"(\d+)\s*(.*)", sisa, re.S)
             with _LOCK:
@@ -656,7 +656,7 @@ def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", no
                     ada = ", ".join(tanggal_laporan()[-7:]) or "belum ada"
                     wb.kirim_teks(chat, f"Laporan tanggal {j.tanggal} tidak ada. Laporan yang tersedia: {ada}.", reply_to)
             elif j.jenis == "status":
-                wb.kirim_teks(chat, "*📌 OPEN / PENDING*\n" + teks_status(_baca_state().get("items", []), catatan=True), reply_to)
+                wb.kirim_teks(chat, "*🔴 OPEN*\n" + teks_status(_baca_state().get("items", []), catatan=True), reply_to)
             elif j.jenis == "ubah" and j.laporan:
                 teks_lap, pdf = simpan_laporan(j.laporan, datetime.now(), revisi=True)
                 wb.kirim_teks(chat, j.jawaban, reply_to)

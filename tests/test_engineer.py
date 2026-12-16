@@ -123,7 +123,7 @@ assert "tidak ada" in keluar[-1][2] and hari_ini in keluar[-1][2], keluar
 keluar.clear()
 jawab["j"] = en.Jawab(jenis="status", jawaban="")
 kirim(body="#apa aja yg masih open")
-assert "OPEN / PENDING" in keluar[-1][2], keluar
+assert "🔴 OPEN" in keluar[-1][2], keluar
 # sebelum jam laporan & belum ada laporan hari ini -> laporan SEMENTARA, batas chat tidak maju, jam 21 tetap jalan
 (en.DIR / "laporan" / f"{hari_ini}.txt").unlink()
 terakhir = en._baca_state()["terakhir"]
@@ -148,11 +148,13 @@ assert ttd == [True] and keluar[-1][0] == "FILE" and "(DRAFT)" not in keluar[-1]
 assert "disetujui" in keluar[-2][2], keluar
 jawab["j"] = en.Jawab(jenis="ubah", jawaban="ok diubah", laporan=L2)
 kirim(body="#revisi tambah catatan")
-assert ttd[-1] is False and "(DRAFT)" in keluar[-1][2], (ttd, keluar[-1])
+fl = [k for k in keluar if k[0] == "FILE"]
+assert ttd[-1] is False and "(DRAFT)" in fl[-1][2], (ttd, fl[-1])
 print("ok: mode #ok (ENGINEER_TTD_OTOMATIS=0): tanda tangan hanya setelah #ok PM; revisi kembali DRAFT")
 en.TTD_OTOMATIS = True
 kirim(body="#revisi lagi")
-assert ttd[-1] is True and "(DRAFT)" not in keluar[-1][2], (ttd, keluar[-1])
+fl = [k for k in keluar if k[0] == "FILE"]
+assert ttd[-1] is True and "(DRAFT)" not in fl[-1][2], (ttd, fl[-1])
 print("ok: mode default: tanda tangan PM otomatis")
 
 n = len(keluar)
