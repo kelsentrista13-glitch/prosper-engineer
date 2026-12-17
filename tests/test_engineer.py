@@ -118,6 +118,22 @@ assert en._baca_state()["catatan_rencana"][0]["teks"] == "Tim A fokus LG-2 dulu"
 assert "Tim A fokus LG-2 dulu" in en._teks_rencana(en._baca_state())
 print("ok: obrolan rencana besok dicatat tanpa revisi laporan")
 
+# tidak jelas -> bot bertanya dulu; jawaban "masukkan" -> AI menerima teks asli + jawaban -> revisi
+keluar.clear()
+jawab["j"] = en.Jawab(jenis="konfirmasi", jawaban="Mau saya masukkan ke daily report, atau cuma informasi?")
+kirim(body="#tadi genset SIP sudah datang")
+assert keluar == [("TEKS", "999@g.us", "Mau saya masukkan ke daily report, atau cuma informasi?")], keluar
+assert "genset SIP" in en._baca_state()["konfirmasi"]["999@g.us"]["teks"]
+dikirim = {}
+asli_obrolan = en.obrolan
+en.obrolan = lambda teks, nama, kutip="": dikirim.update(t=teks) or en.Jawab(jenis="ubah", jawaban="Dimasukkan.", laporan=L2)
+keluar.clear()
+kirim(body="#masukkan")
+assert "genset SIP" in dikirim["t"] and "JAWABAN KONFIRMASI" in dikirim["t"] and "masukkan" in dikirim["t"], dikirim
+assert keluar[0] == ("TEKS", "999@g.us", "Dimasukkan.") and "konfirmasi" not in en._baca_state() or "999@g.us" not in en._baca_state()["konfirmasi"]
+en.obrolan = asli_obrolan
+print("ok: tidak jelas -> tanya 'daily report atau info?' dulu; jawaban dipakai bersama pesan asli")
+
 # bahasa bebas -> AI menangkap maksud: minta laporan / status
 from datetime import datetime as _dt  # noqa: E402
 hari_ini = f"{_dt.now():%Y-%m-%d}"

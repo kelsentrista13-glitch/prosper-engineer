@@ -234,6 +234,7 @@ class Jawab(BaseModel):
     jenis: str = Field(description="'tanya' bila bertanya/berdiskusi/mengobrol (laporan tidak berubah); "
                                    "'rencana' bila ia memperjelas / menambah rencana kerja besok (dicatat, laporan TIDAK direvisi); "
                                    "'ubah' HANYA bila ia jelas meminta laporan direvisi/dikoreksi atau menutup item open; "
+                                   "'konfirmasi' bila TIDAK jelas apakah info itu mau dimasukkan ke daily report atau cuma informasi; "
                                    "'laporan' bila ia minta laporan / daily report / PDF dikeluarkan atau dikirim sekarang; "
                                    "'status' bila ia minta daftar open/pending")
     tanggal: str = Field(default="", description="Bila 'laporan': tanggal laporan yang diminta, YYYY-MM-DD "
@@ -362,7 +363,10 @@ salah ketik, atau bahasa daerah:
 - 'ubah' HANYA bila ia jelas meminta laporan diubah (mis. "#revisi …", "#koreksi laporan …", "#tambahkan ke laporan …",
   "#hapus dari laporan …") atau menyatakan item open sudah selesai/close: kembalikan laporan LENGKAP yang sudah direvisi
   (semua bagian) dan jawaban singkat yang menyebut apa yang diubah. Item yang selesai beri status 'selesai'.
-  Bila ragu antara obrolan dan revisi, pilih 'tanya'/'rencana' (jangan merevisi).
+- Bila ia memberi info progres/kejadian dan TIDAK jelas apakah mau dimasukkan ke daily report atau cuma informasi:
+  jenis='konfirmasi', jawaban berupa pertanyaan singkat, mis. "Mau saya masukkan ke daily report, atau cuma informasi?"
+  Jangan mengubah apa pun dulu. Bila pesan sudah berisi jawaban atas pertanyaan itu (lihat 'JAWABAN KONFIRMASI'),
+  ikuti: "masukkan/ya/laporan" -> 'ubah'; "info saja/tidak" -> 'rencana' atau 'tanya'. Jangan bertanya dua kali.
 Pimpinan (Kelsen, Ko Keni) paling berwenang: instruksinya langsung diterapkan.
 Hari ini: {datetime.now():%A %Y-%m-%d %H:%M}. Laporan yang sudah ada: {', '.join(tanggal_laporan()[-10:]) or '(belum ada)'}.
 
@@ -633,6 +637,25 @@ def pesan_galat(e: Exception) -> str:
     return "⚠️ Maaf, sedang ada gangguan. Coba lagi sebentar."
 
 
+def simpan_konfirmasi(chat: str, teks: str, nama: str):
+    with _LOCK:
+        state = _baca_state()
+        state.setdefault("konfirmasi", {})[chat] = {"teks": teks, "nama": nama, "waktu": f"{datetime.now():%Y-%m-%d %H:%M}"}
+        _tulis_state(state)
+
+
+def ambil_konfirmasi(chat: str):
+    """Pertanyaan 'masukkan ke daily report?' yang masih menunggu jawaban (maks 2 jam), lalu dihapus."""
+    with _LOCK:
+        state = _baca_state()
+        k = (state.get("konfirmasi") or {}).pop(chat, None)
+        if k is not None:
+            _tulis_state(state)
+    if k and datetime.now() - datetime.strptime(k["waktu"], "%Y-%m-%d %H:%M") <= timedelta(hours=2):
+        return k
+    return None
+
+
 def catat_rencana(poin: list, nama: str):
     """Arahan rencana besok dari obrolan #: disimpan, dipakai laporan malam berikutnya (laporan terkirim tidak direvisi)."""
     with _LOCK:
@@ -677,7 +700,17 @@ def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", no
             if chat not in tujuan():
                 wb.kirim_teks(chat, "Laporan sudah dikirim.", reply_to)
         else:
-            j = obrolan(t.lstrip("#").strip() or "halo", nama, kutip)
+            isi = t.lstrip("#").strip() or "halo"
+            tunda = ambil_konfirmasi(chat)
+            if tunda:      # pesan ini menjawab "masukkan ke daily report atau cuma informasi?"
+                isi = f"{tunda['teks']}\n(JAWABAN KONFIRMASI dari {nama} atas pertanyaan 'masukkan ke daily report atau cuma informasi?': {isi})"
+            j = obrolan(isi, nama, kutip)
+            if j.jenis == "konfirmasi" and tunda:
+                j.jenis = "tanya"          # jangan bertanya dua kali
+            if j.jenis == "konfirmasi":
+                simpan_konfirmasi(chat, isi, nama)
+                wb.kirim_teks(chat, j.jawaban or "Mau saya masukkan ke daily report, atau cuma informasi?", reply_to)
+                return
             if j.jenis == "laporan":
                 wb.kirim_teks(chat, j.jawaban or "Sedang menyusun laporan…", reply_to)
                 teks_lap, pdf = keluarkan_laporan(j.tanggal)
