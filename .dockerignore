@@ -1,0 +1,4 @@
+.env
+output/
+tests/
+__pycache__/
