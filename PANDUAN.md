@@ -27,6 +27,12 @@ scp -i ~/.ssh/prosper_baru.pem ~/Downloads/prosper-engineer.zip ubuntu@15.232.15
 6. membaca percakapan lama (`impor_riwayat.py`) lalu menyusun laporan susulan yang **tidak** dikirim ke grup.
 Aman dijalankan ulang (untuk update): `.env` dan data lama dipertahankan.
 
+## Update otomatis dari GitHub
+Sekali saja (setelah PR pertama di-Merge): `sudo bash /opt/prosper-engineer/deploy/pasang_git.sh`.
+Skrip membuat deploy key baca-saja (ditambahkan di GitHub > Settings > Deploy keys), menjadikan folder ini checkout Git
+dari `main`, lalu memasang cron `deploy/update_otomatis.sh` tiap 2 menit. Sesudahnya: Merge PR = terpasang di server.
+Log: `/var/log/prosper-engineer-update.log` (SELESAI / GAGAL / DITAHAN).
+
 ## Percakapan lama
 - `riwayat/` berisi export chat WhatsApp (teks saja; password/email sudah disamarkan). Export baru (.txt atau .zip) cukup ditaruh di sini lalu jalankan `docker compose exec engineer python impor_riwayat.py`.
 - WAHA hanya bisa membaca pesan sejak nomor bot masuk grup; foto lama sering sudah tidak bisa diunduh.

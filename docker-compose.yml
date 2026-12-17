@@ -25,4 +25,4 @@ services:
 networks:
   voucher:
     external: true
-    name: prosper-voucher_default   # jaringan stack voucher (cek: docker network ls)
+    name: ${VOUCHER_NET:-prosper-voucher_default}   # jaringan stack voucher (diisi pasang.sh di .env; cek: docker network ls)

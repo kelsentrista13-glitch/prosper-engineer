@@ -27,7 +27,8 @@ sed -i 's/^CLAUDE_MODEL=claude-sonnet-5-5$/CLAUDE_MODEL=claude-opus-5-5/' .env  
 # 2. jaringan docker milik stack voucher (agar bisa bicara dengan WAHA)
 NET=$(docker network ls --format '{{.Name}}' | grep -m1 '^prosper-voucher' || true)
 [ -n "$NET" ] || { echo "GAGAL: jaringan docker bot voucher tidak ditemukan (docker network ls)."; exit 1; }
-sed -i "s/name: prosper-voucher[A-Za-z0-9_-]*/name: $NET/" docker-compose.yml
+# nama jaringan disimpan di .env (docker-compose.yml tidak diubah, supaya update otomatis dari Git tidak tertahan)
+if grep -q '^VOUCHER_NET=' .env; then sed -i "s/^VOUCHER_NET=.*/VOUCHER_NET=$NET/" .env; else echo "VOUCHER_NET=$NET" >> .env; fi
 
 # 3. jalankan
 docker compose up -d --build
