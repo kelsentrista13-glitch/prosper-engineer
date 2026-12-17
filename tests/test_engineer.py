@@ -109,6 +109,15 @@ kirim(body="#revisi TP4 udah kelar bending", replyTo={"id": "X", "body": "ENGINE
 assert [k[0] for k in keluar] == ["TEKS", "TEKS", "FILE", "TEKS"] and "REVISI" in keluar[1][2] and "selesai bending" in keluar[1][2], keluar
 print("ok: #tanya dijawab, #revisi -> laporan revisi + PDF")
 
+# obrolan memperjelas rencana besok: dicatat, laporan TIDAK direvisi / tidak dikirim ulang, lalu masuk analisa berikutnya
+keluar.clear()
+jawab["j"] = en.Jawab(jenis="rencana", jawaban="Siap, dicatat: Tim A besok fokus LG-2.", catatan_rencana=["Tim A fokus LG-2 dulu"])
+kirim(body="#besok tim A fokus LG-2 dulu ya")
+assert keluar == [("TEKS", "999@g.us", "Siap, dicatat: Tim A besok fokus LG-2.")], keluar
+assert en._baca_state()["catatan_rencana"][0]["teks"] == "Tim A fokus LG-2 dulu"
+assert "Tim A fokus LG-2 dulu" in en._teks_rencana(en._baca_state())
+print("ok: obrolan rencana besok dicatat tanpa revisi laporan")
+
 # bahasa bebas -> AI menangkap maksud: minta laporan / status
 from datetime import datetime as _dt  # noqa: E402
 hari_ini = f"{_dt.now():%Y-%m-%d}"

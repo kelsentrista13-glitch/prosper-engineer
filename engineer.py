@@ -231,13 +231,16 @@ Laporan.model_rebuild()
 
 
 class Jawab(BaseModel):
-    jenis: str = Field(description="'tanya' bila hanya bertanya/berdiskusi (laporan tidak berubah); "
-                                   "'ubah' bila pengirim merevisi, menambah, mengoreksi, atau menutup isi laporan/daftar open; "
+    jenis: str = Field(description="'tanya' bila bertanya/berdiskusi/mengobrol (laporan tidak berubah); "
+                                   "'rencana' bila ia memperjelas / menambah rencana kerja besok (dicatat, laporan TIDAK direvisi); "
+                                   "'ubah' HANYA bila ia jelas meminta laporan direvisi/dikoreksi atau menutup item open; "
                                    "'laporan' bila ia minta laporan / daily report / PDF dikeluarkan atau dikirim sekarang; "
                                    "'status' bila ia minta daftar open/pending")
     tanggal: str = Field(default="", description="Bila 'laporan': tanggal laporan yang diminta, YYYY-MM-DD "
                                                  "(hari ini, kemarin, atau tanggal yang disebut). Kosong = hari ini")
     jawaban: str = Field(description="Jawaban singkat untuk pengirim, format WhatsApp. Bila 'ubah': sebutkan apa yang diubah")
+    catatan_rencana: List[str] = Field(default_factory=list, description="Bila 'rencana': poin rencana besok yang dicatat, "
+                                                                          "garis besar 3-8 kata per poin, sebut tim/PIC bila ada")
     laporan: Optional[Laporan] = Field(default=None, description="Bila 'ubah': laporan LENGKAP yang sudah direvisi. Bila 'tanya': null")
 
 
@@ -294,6 +297,10 @@ def _gambar(pesan: list) -> list:
     return isi
 
 
+def _teks_rencana(state: dict) -> str:
+    return "\n".join(f"- [{r['waktu']}] {r['nama']}: {r['teks']}" for r in state.get("catatan_rencana", [])) or "(tidak ada)"
+
+
 def _daftar_teks(items: list) -> str:
     return "\n".join(f"{i}. [{it.get('status')}] {it.get('judul')} | PIC {it.get('pic')} | sejak {it.get('sejak')} | {it.get('catatan', '')}"
                      for i, it in enumerate(items, 1)) or "(kosong)"
@@ -323,7 +330,9 @@ Hari ini: {sekarang:%A %d/%m/%Y %H:%M}.
 PENGETAHUAN PROYEK:
 {_pengetahuan()}"""
     konten = _gambar(pesan) + [{"type": "text", "text":
-        f"DAFTAR OPEN SEBELUMNYA:\n{_daftar_teks(state.get('items', []))}\n\nCHAT GRUP SEJAK LAPORAN TERAKHIR:\n{_teks_log(pesan)}"}]
+        f"DAFTAR OPEN SEBELUMNYA:\n{_daftar_teks(state.get('items', []))}\n\n"
+        f"ARAHAN RENCANA BESOK DARI OBROLAN # (WAJIB masuk rencana tim / follow up):\n{_teks_rencana(state)}\n\n"
+        f"CHAT GRUP SEJAK LAPORAN TERAKHIR:\n{_teks_log(pesan)}"}]
     lap = ai_extract.tanya_json(sistem, konten, Laporan, max_tokens=20000)
     foto = daftar_foto(pesan)
     for f in lap.foto:                       # nomor foto -> file
@@ -346,9 +355,14 @@ salah ketik, atau bahasa daerah:
 - Bila ia minta laporan harian / daily report / PDF dikeluarkan (mis. "#daily report hari ini", "#laporan kemarin",
   "#kirim pdf tgl 14"): jenis='laporan', isi 'tanggal'; jawaban cukup satu kalimat pendek. Jangan isi 'laporan'.
 - Bila ia minta daftar yang masih open/pending: jenis='status'.
-- Bila ia merevisi, menambahkan, mengoreksi laporan, memberi info progres/kendala baru, mengganti PIC, menutup item,
-  atau menambah tugas: jenis='ubah', kembalikan laporan LENGKAP yang sudah direvisi (semua bagian, bukan hanya yang berubah),
-  dan jawaban singkat yang menyebut apa yang diubah. Item yang selesai beri status 'selesai'.
+- Bila ia mengobrol atau memperjelas RENCANA BESOK (mis. "#besok tim A fokus LG-2 dulu", "#anang besok ke SIP ya",
+  "#gimana kalau bobok pancang pagi"): ini BUKAN revisi laporan. Jenis='rencana' bila ada rencana/arahan untuk dicatat
+  (isi 'catatan_rencana'), atau 'tanya' bila hanya diskusi. Jawab singkat seperti rekan kerja, sebut apa yang dicatat.
+  Catatan rencana dipakai di laporan malam berikutnya; laporan yang sudah terkirim TIDAK diubah dan tidak dikirim ulang.
+- 'ubah' HANYA bila ia jelas meminta laporan diubah (mis. "#revisi …", "#koreksi laporan …", "#tambahkan ke laporan …",
+  "#hapus dari laporan …") atau menyatakan item open sudah selesai/close: kembalikan laporan LENGKAP yang sudah direvisi
+  (semua bagian) dan jawaban singkat yang menyebut apa yang diubah. Item yang selesai beri status 'selesai'.
+  Bila ragu antara obrolan dan revisi, pilih 'tanya'/'rencana' (jangan merevisi).
 Pimpinan (Kelsen, Ko Keni) paling berwenang: instruksinya langsung diterapkan.
 Hari ini: {datetime.now():%A %Y-%m-%d %H:%M}. Laporan yang sudah ada: {', '.join(tanggal_laporan()[-10:]) or '(belum ada)'}.
 
@@ -357,6 +371,9 @@ PENGETAHUAN PROYEK:
 
 LAPORAN TERAKHIR (JSON):
 {json.dumps(lap, ensure_ascii=False) if lap else '(belum ada laporan; susun dari daftar open di bawah bila perlu mengubah)'}
+
+ARAHAN RENCANA BESOK YANG SUDAH DICATAT:
+{_teks_rencana(state)}
 
 DAFTAR OPEN SAAT INI:
 {_daftar_teks(state.get('items', []))}
@@ -468,7 +485,7 @@ def simpan_laporan(lap: Laporan, sekarang: datetime, pesan: list = None, revisi:
         state.setdefault("ditutup", []).extend(tutup)
         state.update(items=items, laporan_terakhir=lap.model_dump(), disetujui="")   # isi berubah = perlu disetujui ulang
         if not revisi and not sementara:     # laporan sementara (diminta sebelum jam laporan) tidak memajukan batas chat
-            state.update(terakhir=f"{sekarang:%Y-%m-%d %H:%M}", tanggal_laporan=f"{sekarang:%Y-%m-%d}")
+            state.update(terakhir=f"{sekarang:%Y-%m-%d %H:%M}", tanggal_laporan=f"{sekarang:%Y-%m-%d}", catatan_rencana=[])
         _tulis_state(state)
     tgl = datetime.strptime((f"{sekarang:%Y-%m-%d}" if sementara else state.get("tanggal_laporan")) or f"{sekarang:%Y-%m-%d}", "%Y-%m-%d")
     teks = format_laporan(lap, items, tgl, revisi)
@@ -616,6 +633,15 @@ def pesan_galat(e: Exception) -> str:
     return "⚠️ Maaf, sedang ada gangguan. Coba lagi sebentar."
 
 
+def catat_rencana(poin: list, nama: str):
+    """Arahan rencana besok dari obrolan #: disimpan, dipakai laporan malam berikutnya (laporan terkirim tidak direvisi)."""
+    with _LOCK:
+        state = _baca_state()
+        waktu = f"{datetime.now():%Y-%m-%d %H:%M}"
+        state.setdefault("catatan_rencana", []).extend({"waktu": waktu, "nama": nama, "teks": p} for p in poin if p.strip())
+        _tulis_state(state)
+
+
 def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", nomor: str = ""):
     wb = _bridge()
     t = teks.strip()
@@ -662,6 +688,10 @@ def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", no
                     wb.kirim_teks(chat, f"Laporan tanggal {j.tanggal} tidak ada. Laporan yang tersedia: {ada}.", reply_to)
             elif j.jenis == "status":
                 wb.kirim_teks(chat, "*🔴 OPEN*\n" + teks_status(_baca_state().get("items", []), catatan=True), reply_to)
+            elif j.jenis == "rencana":
+                if j.catatan_rencana:
+                    catat_rencana(j.catatan_rencana, nama)
+                wb.kirim_teks(chat, j.jawaban, reply_to)
             elif j.jenis == "ubah" and j.laporan:
                 teks_lap, pdf = simpan_laporan(j.laporan, datetime.now(), revisi=True)
                 wb.kirim_teks(chat, j.jawaban, reply_to)
