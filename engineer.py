@@ -290,7 +290,8 @@ def _gambar(pesan: list) -> list:
     for n, r in enumerate(daftar_foto(pesan), 1):
         try:
             mime, data = ai_extract.siapkan_gambar(DIR / r["foto"])
-        except Exception:
+        except Exception as e:
+            print(f"[engineer] foto dilewati: {e}", flush=True)
             continue
         isi.append({"type": "text", "text": f"Foto #{n} dari {r['nama']} [{r['waktu']}] {r.get('teks', '')}"})
         isi.append({"type": "image", "source": {"type": "base64", "media_type": mime,

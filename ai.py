@@ -9,22 +9,35 @@ MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 client = anthropic.Anthropic()
 
 
+BATAS_GAMBAR = 4 * 1024 * 1024      # byte; API menolak gambar > 10 MB (base64), jadi diberi jarak aman
+SISI_AI = int(os.environ.get("SISI_FOTO_AI", "1024"))   # px; foto untuk AI dikompres (irit token), PDF tetap pakai foto asli
+
+
 def siapkan_gambar(path: Path):
-    raw = path.read_bytes()
+    """Foto -> JPEG <= SISI_AI px (default 1024, kira-kira 1/2 token dibanding 1600) dan <= BATAS_GAMBAR. Foto yang tidak bisa dibaca menimbulkan ValueError (dilewati
+    pemanggil), TIDAK lagi dikirim mentah: file mentah bisa > 10 MB dan membuat seluruh laporan ditolak API."""
+    from PIL import Image, ImageOps
+    Image.MAX_IMAGE_PIXELS = 400_000_000          # foto panorama besar tetap boleh, asal bisa dikecilkan
     try:
-        from PIL import Image, ImageOps
-        try:
-            from pillow_heif import register_heif_opener
-            register_heif_opener()
-        except Exception:
-            pass
-        img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
-        img.thumbnail((1600, 1600))
-        buf = io.BytesIO()
-        img.save(buf, "JPEG", quality=85)
-        return "image/jpeg", buf.getvalue()
+        from pillow_heif import register_heif_opener
+        register_heif_opener()
     except Exception:
-        return "image/jpeg", raw
+        pass
+    try:
+        img = Image.open(path)
+        img.draft("RGB", (SISI_AI, SISI_AI))            # JPEG besar: dekode langsung di ukuran kecil
+        img = ImageOps.exif_transpose(img).convert("RGB")
+    except Exception as e:
+        raise ValueError(f"foto tidak bisa dibaca: {path.name}: {e}") from e
+    sisi = SISI_AI
+    while True:
+        kecil = img.copy()
+        kecil.thumbnail((sisi, sisi))
+        buf = io.BytesIO()
+        kecil.save(buf, "JPEG", quality=75)
+        if buf.tell() <= BATAS_GAMBAR or sisi <= 400:
+            return "image/jpeg", buf.getvalue()
+        sisi = int(sisi * 0.7)
 
 
 def _json_dari(teks: str) -> str:

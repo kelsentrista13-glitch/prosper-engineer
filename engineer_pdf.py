@@ -91,7 +91,15 @@ def _ttd_gambar(nama: str) -> str:
 def _thumb(path: Path) -> str:
     try:
         from PIL import Image, ImageOps
-        img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+        Image.MAX_IMAGE_PIXELS = 400_000_000
+        try:
+            from pillow_heif import register_heif_opener
+            register_heif_opener()
+        except Exception:
+            pass
+        img = Image.open(path)
+        img.draft("RGB", (900, 900))
+        img = ImageOps.exif_transpose(img).convert("RGB")
         img.thumbnail((900, 900))
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=75)
