@@ -86,3 +86,17 @@ assert ir.simpan(p3) == {}, "impor ulang tidak boleh dobel"
 log10 = [json.loads(b) for b in (en.DIR / "log" / "2026-12-10.jsonl").read_text().splitlines()]
 assert sum(1 for r in log10 if r.get("foto")) == 3 and sum(1 for r in log10 if "TP4" in r["teks"]) == 1, log10
 print("ok: export dengan media")
+
+# foto rusak / bukan gambar tidak dikirim mentah ke AI; foto besar dikecilkan di bawah batas
+import ai  # noqa: E402
+rusak = TMP / "rusak.jpg"
+rusak.write_bytes(b"\xff\xd8" + os.urandom(12_000_000))      # 12 MB, kepala JPEG tapi isi rusak (kasus 22/12)
+try:
+    ai.siapkan_gambar(rusak)
+    raise AssertionError("foto rusak harus ditolak, bukan dikirim mentah")
+except ValueError:
+    pass
+Image.frombytes("RGB", (6000, 4500), os.urandom(6000 * 4500 * 3)).save(TMP / "besar.png")
+mime, data = ai.siapkan_gambar(TMP / "besar.png")
+assert mime == "image/jpeg" and len(data) <= ai.BATAS_GAMBAR, len(data)
+print("ok: foto rusak dilewati, foto besar dikecilkan")
