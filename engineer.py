@@ -537,6 +537,11 @@ def kirim_laporan(teks: str, pdf, reply_to=None):
     """Pesan 1: aktivitas hari ini + PDF. Pesan 2: rencana besok + catatan engineer / follow up."""
     wb = _bridge()
     bagian = bagian_laporan(teks)
+    if pdf:
+        import drive
+        link = drive.upload(Path(pdf))
+        if link:
+            bagian[0] = bagian[0].rstrip() + f"\n\n📁 Drive: {link}"
     for chat in tujuan():
         wb.kirim_teks(chat, bagian[0], reply_to if chat in GRUP else None)
         if pdf:
