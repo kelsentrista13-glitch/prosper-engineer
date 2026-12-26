@@ -18,6 +18,8 @@ services:
       ENGINEER_TTD: ${ENGINEER_TTD:-}
       ENGINEER_PENYETUJU: ${ENGINEER_PENYETUJU:-}
       ENGINEER_TTD_OTOMATIS: ${ENGINEER_TTD_OTOMATIS:-1}
+      DRIVE_URL: ${DRIVE_URL:-}        # web app Apps Script (deploy/drive_apps_script.gs); kosong = tidak upload
+      DRIVE_TOKEN: ${DRIVE_TOKEN:-}
       TZ: Asia/Jakarta
     volumes: ["./output:/app/output", "./riwayat:/app/riwayat"]   # riwayat: export chat WhatsApp (boleh ditambah tanpa build ulang)
     networks: [voucher]
