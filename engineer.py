@@ -403,6 +403,7 @@ PISAH = "\n<<<pesan-2>>>\n"      # pemisah pesan: (1) aktivitas hari ini + PDF, 
 def bagian_laporan(teks: str) -> list:
     # laporan tersimpan dari format lama (2 pesan): catatan engineer masih menempel di rencana besok
     teks = re.sub(r"\n━+\n(?=\*🛠️ CATATAN ENGINEER)", lambda m: PISAH, teks)
+    teks = teks.replace("_Balas dengan # untuk revisi / tutup item_", "")      # petunjuk lama, sudah tidak dipakai
     return [x.strip() for x in teks.split(PISAH.strip()) if x.strip()]
 
 
@@ -470,7 +471,6 @@ def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool =
         s += ["", f"*{t.nama}*"] + [f"{i}. {x}" for i, x in enumerate(t.tugas, 1)]
     if lap.keputusan:
         s += ["", "*❓ PERLU KEPUTUSAN*"] + [f"• {x}" for x in lap.keputusan]
-    s += ["", "_Balas dengan # untuk revisi / tutup item_"]
     return "\n".join(s)
 
 
@@ -687,7 +687,7 @@ def perintah(chat: str, teks: str, nama: str, reply_to=None, kutip: str = "", no
                 state = _baca_state()
                 items = state.get("items", [])
                 if not (1 <= int(n.group(1)) <= len(items)):
-                    balas = f"Nomor tidak ada. Ketik #status untuk melihat daftar (1-{len(items)})."
+                    balas = f"Nomor tidak ada di daftar (1-{len(items)})."
                 else:
                     it = items.pop(int(n.group(1)) - 1)
                     state.setdefault("ditutup", []).append(dict(it, oleh=nama, tanggal=f"{datetime.now():%Y-%m-%d %H:%M}",

@@ -41,9 +41,10 @@ for rencana in (["Cor TP4"], []):
 # laporan lama (2 pesan) yang diminta ulang lewat "#daily report <tanggal>" keluar dalam format baru
 baru = eng.format_laporan(lap(["Cor TP4"]), [], datetime(2026, 12, 25), False)
 kiri, _, kanan = baru.rpartition(eng.PISAH)
-lama = kiri + "\n━━━━━━━━━━━━\n" + kanan.lstrip("\n")
+lama = kiri + "\n━━━━━━━━━━━━\n" + kanan.lstrip("\n") + "\n\n_Balas dengan # untuk revisi / tutup item_"
 assert lama.count(eng.PISAH.strip()) == 1
 keluar.clear()
 eng.kirim_laporan(lama, Path("x.pdf"))
 assert len(keluar) == 4 and eng.bagian_laporan(lama) == eng.bagian_laporan(baru), keluar
+assert not any("Balas dengan" in t or "#" in t for t in keluar), keluar
 print("SEMUA OK (3 pesan + PDF)")
