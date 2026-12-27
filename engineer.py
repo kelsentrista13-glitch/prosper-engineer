@@ -401,6 +401,8 @@ PISAH = "\n<<<pesan-2>>>\n"      # pemisah pesan: (1) aktivitas hari ini + PDF, 
 
 
 def bagian_laporan(teks: str) -> list:
+    # laporan tersimpan dari format lama (2 pesan): catatan engineer masih menempel di rencana besok
+    teks = re.sub(r"\n━+\n(?=\*🛠️ CATATAN ENGINEER)", lambda m: PISAH, teks)
     return [x.strip() for x in teks.split(PISAH.strip()) if x.strip()]
 
 
