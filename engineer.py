@@ -397,7 +397,7 @@ def _hari(sejak: str, sekarang: datetime) -> int:
         return 0
 
 
-PISAH = "\n<<<pesan-2>>>\n"      # laporan dikirim sebagai 2 pesan: (1) aktivitas hari ini + PDF, (2) rencana besok + follow up
+PISAH = "\n<<<pesan-2>>>\n"      # pemisah pesan: (1) aktivitas hari ini + PDF, (2) rencana besok, (3) catatan engineer + follow up
 
 
 def bagian_laporan(teks: str) -> list:
@@ -455,8 +455,8 @@ def format_laporan(lap: Laporan, items: list, sekarang: datetime, revisi: bool =
     for t in lap.tim:
         if t.rencana or t.rencana_tambahan:
             rencana_tim += [f"_*{t.nama}*_"] + [f"* {x}" for x in t.rencana] + [f"◦ {x}" for x in t.rencana_tambahan] + [""]
-    s += [PISAH, f"*📅 RENCANA KERJA BESOK · {HARI[besok.weekday()]} {besok:%d/%m}*", ""] + rencana_tim
-    s += ["━━━━━━━━━━━━", "*🛠️ CATATAN ENGINEER*", ""]
+    s += [PISAH, f"*📅 RENCANA KERJA BESOK · {HARI[besok.weekday()]} {besok:%d/%m}*", ""] + (rencana_tim or ["_Belum ada rencana_", ""])
+    s += [PISAH, "*🛠️ CATATAN ENGINEER*", ""]
     s += [f"*🔴 OPEN ({len(items)})*", teks_status(items, sekarang), ""]
     selesai = [it.judul for it in lap.items if it.status == "selesai"]
     if selesai:
@@ -534,7 +534,7 @@ def setujui(nomor: str, nama: str):
 
 
 def kirim_laporan(teks: str, pdf, reply_to=None):
-    """Pesan 1: aktivitas hari ini + PDF. Pesan 2: rencana besok + catatan engineer / follow up."""
+    """Pesan 1: aktivitas hari ini + PDF. Pesan 2: rencana besok. Pesan 3: catatan engineer + follow up."""
     wb = _bridge()
     bagian = bagian_laporan(teks)
     if pdf:
