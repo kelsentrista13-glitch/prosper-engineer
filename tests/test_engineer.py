@@ -88,9 +88,10 @@ keluar.clear()
 os.environ["PW_CHROMIUM"] = os.environ.get("PW_CHROMIUM", "/usr/bin/google-chrome")
 en.buat_laporan()
 jenis = [k[0] for k in keluar]
-assert jenis == ["TEKS", "FILE", "TEKS"] and keluar[0][1] == "999@g.us", keluar
-assert "RENCANA KERJA BESOK" in keluar[2][2] and "FOLLOW UP" in keluar[2][2] and "FOLLOW UP" not in keluar[0][2]
-keluar[0] = ("TEKS", keluar[0][1], keluar[0][2] + keluar[2][2])
+assert jenis == ["TEKS", "FILE", "TEKS", "TEKS"] and keluar[0][1] == "999@g.us", keluar
+assert "RENCANA KERJA BESOK" in keluar[2][2] and "FOLLOW UP" not in keluar[0][2] + keluar[2][2]
+assert "CATATAN ENGINEER" in keluar[3][2] and "FOLLOW UP" in keluar[3][2] and "RENCANA KERJA" not in keluar[3][2]
+keluar[0] = ("TEKS", keluar[0][1], keluar[0][2] + keluar[2][2] + keluar[3][2])
 assert "Aktifitas Harian" in keluar[0][2] and "_*Team Supri*_" in keluar[0][2] and "◦ Bending pad TP4" in keluar[0][2], keluar[0][2]
 assert "📷 1 foto: Bending pad TP4" in keluar[0][2] and "RENCANA KERJA BESOK" in keluar[0][2]
 assert "🔵 FOLLOW UP" in keluar[0][2] and "*Nisa*" in keluar[0][2] and "👷 *Manpower:"  in keluar[0][2] and "Genset sewa" in keluar[0][2]
@@ -106,7 +107,7 @@ L2 = L.model_copy(update={"progres": ["Tim Supri selesai bending TP4"]})
 jawab["j"] = en.Jawab(jenis="ubah", jawaban="Progres TP4 diperbarui.", laporan=L2)
 keluar.clear()
 kirim(body="#revisi TP4 udah kelar bending", replyTo={"id": "X", "body": "ENGINEER PROSPER - Laporan Malam"})
-assert [k[0] for k in keluar] == ["TEKS", "TEKS", "FILE", "TEKS"] and "REVISI" in keluar[1][2] and "selesai bending" in keluar[1][2], keluar
+assert [k[0] for k in keluar] == ["TEKS", "TEKS", "FILE", "TEKS", "TEKS"] and "REVISI" in keluar[1][2] and "selesai bending" in keluar[1][2], keluar
 print("ok: #tanya dijawab, #revisi -> laporan revisi + PDF")
 
 # obrolan memperjelas rencana besok: dicatat, laporan TIDAK direvisi / tidak dikirim ulang, lalu masuk analisa berikutnya
@@ -140,7 +141,7 @@ hari_ini = f"{_dt.now():%Y-%m-%d}"
 keluar.clear()
 jawab["j"] = en.Jawab(jenis="laporan", tanggal=hari_ini, jawaban="Siap, ini laporan hari ini.")
 kirim(body="#daily report hari ini keluarkan")
-assert [k[0] for k in keluar] == ["TEKS", "TEKS", "FILE", "TEKS"] and "Aktifitas Harian" in keluar[1][2], keluar
+assert [k[0] for k in keluar] == ["TEKS", "TEKS", "FILE", "TEKS", "TEKS"] and "Aktifitas Harian" in keluar[1][2], keluar
 keluar.clear()
 jawab["j"] = en.Jawab(jenis="laporan", tanggal="2026-01-01", jawaban="Saya cek.")
 kirim(body="#laporan tgl 1 januari")
